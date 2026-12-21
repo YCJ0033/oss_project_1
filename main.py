@@ -58,6 +58,7 @@ class Game:
         self.all_sprites.add(self.player)
         self.score = 0
         self.lives = START_LIVES
+        self.invulnerability_uses = 0
         self.game_over = False
         self.paused = False
         self.pause_started_at = None
@@ -144,8 +145,16 @@ class Game:
         for bullet, enemies in hits.items():
             self.score += len(enemies) * SCORE_PER_ENEMY
 
+        
         hits = pygame.sprite.spritecollide(self.player, self.enemies, True)
-        self.lives -= len(hits)
+
+        if hits and not self.player.is_invulnerable():
+            self.lives -= 1
+
+            if self.invulnerability_uses < 3:
+                self.invulnerability_uses += 1
+                self.player.start_invulnerability()
+
 
         # 화면 아래로 지나간 적은 없앨 것.
         for enemy in list(self.enemies):
@@ -193,6 +202,8 @@ class Game:
         self.draw_text(f"LIVES: {self.lives}", self.font, WHITE, topright=(WIDTH - 10, 10))
         
         self.draw_text(f"SCORE: {self.score}", self.font, WHITE, topleft = (10, 10))
+
+        self.draw_text(f"SHIELD: {3 - self.invulnerability_uses}", self.font, WHITE, midtop=(WIDTH // 2, 10))
 
         if self.game_over:
             self.draw_game_over()
