@@ -60,6 +60,7 @@ class Game:
         self.lives = START_LIVES
         self.game_over = False
         self.paused = False
+        self.pause_started_at = None
 
         self.speed_level = 0
         self.speedup_until = 0
@@ -83,8 +84,20 @@ class Game:
                     self.paused = not self.paused
 
                     if self.paused:
+                        self.pause_started_at = pygame.time.get_ticks()
                         pygame.time.set_timer(SPAWN_ENEMY, 0)
+
                     else:
+                        pause_duration = pygame.time.get_ticks() - self.pause_started_at
+
+                        # Preserve the remaining speed-up time
+                        self.speedup_until += pause_duration
+
+                        # Preserve the remaining invulnerability time (if available)
+                        if hasattr(self.player, "invulnerable_until"):
+                            self.player.invulnerable_until += pause_duration
+
+                        self.pause_started_at = None
                         pygame.time.set_timer(SPAWN_ENEMY, ENEMY_SPAWN_MS)
 
                 elif event.key == pygame.K_SPACE and not self.game_over and not self.paused and not self.is_speedup_paused():
@@ -199,7 +212,7 @@ class Game:
                 center=(WIDTH // 2, HEIGHT // 2 + 60)
             )
         
-        if self.is_speedup_paused():
+        elif self.is_speedup_paused():
             self.screen.blit(self.dark_shade, (0, 0))
             self.draw_text(
                 "SPEED UP!",
@@ -216,7 +229,13 @@ class Game:
         self.screen.blit(self.dark_shade, (0, 0))
         self.draw_text(TITLE, self.big_font, YELLOW, center=(cx, 150))
         self.screen.blit(self.player.image, self.player.image.get_rect(center=(cx, 270)))
-        controls = ("ARROW KEYS : Move", "SPACE : Shoot", "R : Restart", "ESC : Quit")
+        controls = (
+            "ARROW KEYS : Move",
+            "SPACE : Shoot",
+            "P : Pause / Resume",
+            "R : Restart",
+            "ESC : Quit"
+            )
         for i, line in enumerate(controls):
             self.draw_text(line, self.font, WHITE, center=(cx, 370 + i * 34))
         if pygame.time.get_ticks() // 500 % 2 == 0:  # 0.5초마다 깜빡임
