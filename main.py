@@ -62,6 +62,8 @@ class Game:
         self.game_over = False
         self.paused = False
         self.pause_started_at = None
+        self.last_shot_time = -200  # 마지막 총알 발사 시간 초기화
+        self.shot_interval = 200  # 자동 연사 간격(ms)
 
         self.speed_level = 0
         self.speedup_until = 0
@@ -101,10 +103,7 @@ class Game:
                         self.pause_started_at = None
                         pygame.time.set_timer(SPAWN_ENEMY, ENEMY_SPAWN_MS)
 
-                elif event.key == pygame.K_SPACE and not self.game_over and not self.paused and not self.is_speedup_paused():
-                    bullet = self.player.shoot()
-                    self.bullets.add(bullet)
-                    self.all_sprites.add(bullet)
+                
 
                 elif event.key == pygame.K_r and self.game_over:
                     self.reset()
@@ -131,7 +130,17 @@ class Game:
     def update(self):
         if self.game_over or self.paused or self.is_speedup_paused():
             return  # 게임 오버면 화면(배경 포함)을 멈춤.
+        # SPACE 키를 누르고 있는 동안 일정 간격으로 총알 발사
+        keys = pygame.key.get_pressed()
+        now = pygame.time.get_ticks()
 
+        if not self.on_title and keys[pygame.K_SPACE]:
+            if now - self.last_shot_time >= self.shot_interval:
+                bullet = self.player.shoot()
+                self.bullets.add(bullet)
+                self.all_sprites.add(bullet)
+                self.last_shot_time = now  # 마지막 발사 시간 갱신
+                
         self.background.update()
         if self.on_title:
             return  # 시작 화면에서는 배경만 흐름.
