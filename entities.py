@@ -158,6 +158,9 @@ class Explosion(pygame.sprite.Sprite):
             self.kill()  # 애니메이션 종료 후 제거
             return
 
-        # 주황색 외곽과 노란색 내부로 폭발 표현
-        pygame.draw.circle(self.image, (255, 100, 0), (30, 30), radius)
-        pygame.draw.circle(self.image, (255, 220, 0), (30, 30), radius // 2)
+        # 프레임이 진행될수록 폭발 투명도 감소
+        alpha = max(0, 255 - int(self.frame / 15 * 255))
+
+        # 주황색 외곽과 노란색 내부를 투명하게 그리기
+        pygame.draw.circle(self.image, (255, 100, 0, alpha), (30, 30), radius)
+        pygame.draw.circle(self.image, (255, 220, 0, alpha), (30, 30), radius // 2)
