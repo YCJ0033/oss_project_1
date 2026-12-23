@@ -67,6 +67,7 @@ class Game:
 
         self.speed_level = 0
         self.speedup_until = 0
+        self.wait_for_space_release = False  # SPACE 키를 놓을 때까지 발사 대기
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -123,6 +124,7 @@ class Game:
             if event.key == pygame.K_SPACE:
                 self.on_title = False
                 self.reset()
+                self.wait_for_space_release = True  # SPACE 키를 놓을 때까지 발사 대기
             elif event.key == pygame.K_ESCAPE:
                 self.running = False
 
@@ -134,14 +136,19 @@ class Game:
         keys = pygame.key.get_pressed()
         now = pygame.time.get_ticks()
 
-        if not self.on_title and keys[pygame.K_SPACE]:
+        # 시작할 때 누른 SPACE를 놓아야 발사 가능
+        if self.wait_for_space_release and not keys[pygame.K_SPACE]:
+            self.wait_for_space_release = False
+
+        # SPACE를 누르고 있는 동안 일정 간격으로 총알 발사
+        if not self.on_title and not self.wait_for_space_release and keys[pygame.K_SPACE]:
             if now - self.last_shot_time >= self.shot_interval:
                 bullet = self.player.shoot()
                 self.bullets.add(bullet)
                 self.all_sprites.add(bullet)
                 self.last_shot_time = now  # 마지막 발사 시간 갱신
-                
         self.background.update()
+
         if self.on_title:
             return  # 시작 화면에서는 배경만 흐름.
 
@@ -251,7 +258,7 @@ class Game:
         self.screen.blit(self.player.image, self.player.image.get_rect(center=(cx, 270)))
         controls = (
             "ARROW KEYS : Move",
-            "SPACE : Shoot",
+            "Hold SPACE: Auto Fire",  # SPACE를 누르고 있으면 자동 연사
             "P : Pause / Resume",
             "R : Restart",
             "ESC : Quit"
